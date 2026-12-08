@@ -1,0 +1,2200 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Путь Шиноби — RPG по миру Наруто</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-main: #090910;
+      --bg-card: rgba(20, 20, 34, 0.88);
+      --bg-card-inner: rgba(30, 30, 48, 0.78);
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --accent: #ff7b00;
+      --accent-glow: rgba(255, 123, 0, 0.28);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background-color: #050508;
+      color: #f3f4f6;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 480px;
+      min-height: 100vh;
+      background: radial-gradient(circle at 50% 0%, var(--accent-glow) 0%, #090910 42%, #06060b 100%);
+      position: relative;
+      padding-bottom: 92px;
+      transition: background 0.35s ease;
+      box-shadow: 0 0 45px rgba(0, 0, 0, 0.85);
+    }
+
+    .glass-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+    }
+
+    .inner-card {
+      background: var(--bg-card-inner);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 13px;
+    }
+
+    .accent-border {
+      border-color: var(--accent) !important;
+      box-shadow: 0 0 20px var(--accent-glow);
+    }
+
+    .accent-text {
+      color: var(--accent);
+    }
+
+    .accent-bg {
+      background-color: var(--accent);
+    }
+
+    .btn-press {
+      transition: transform 0.1s ease, opacity 0.15s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    }
+    .btn-press:active {
+      transform: scale(0.95);
+    }
+
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 99px;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.8; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.04); }
+    }
+    .avatar-aura {
+      animation: pulseGlow 3s infinite ease-in-out;
+    }
+
+    @keyframes floatEnemy {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .enemy-float {
+      animation: floatEnemy 2.4s infinite ease-in-out;
+    }
+
+    @keyframes shakeHit {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+    .hit-shake {
+      animation: shakeHit 0.22s ease-in-out;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-shell" id="appShell">
+    <!-- ВЕРХНЯЯ ПАНЕЛЬ ПРОФИЛЯ И РЕСУРСОВ -->
+    <header class="p-3.5 pt-4 space-y-2.5 sticky top-0 z-30 bg-[#090910]/85 backdrop-blur-md border-b border-white/5">
+      <div class="flex items-center gap-2.5">
+        <div class="glass-card flex-1 p-2.5 flex items-center gap-3">
+          <div id="headerAvatar" class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 border border-white/15 bg-gradient-to-br from-orange-500/30 to-amber-900/40"></div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="headerPlayerName" class="font-bold text-sm text-white truncate">Shinobi</span>
+              <span id="headerLevelBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-orange-500/20 text-orange-300 border border-orange-500/30">
+                Ур. 1
+              </span>
+              <span id="headerShinobiRankBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white/10 text-amber-300 border border-white/10">
+                Генин ×1.0
+              </span>
+            </div>
+            <div id="headerSubtitle" class="text-xs text-gray-400 truncate mt-0.5">
+              Наруто · Базовый облик
+            </div>
+            <div class="w-full h-1.5 bg-white/10 rounded-full mt-1.5 overflow-hidden">
+              <div id="headerXpBar" class="h-full rounded-full transition-all duration-300" style="width: 0%; background: var(--accent);"></div>
+            </div>
+          </div>
+        </div>
+
+        <button onclick="toggleSound()" id="soundBtn" class="glass-card w-12 h-[68px] flex items-center justify-center text-gray-300 hover:text-white btn-press shrink-0" title="Звук">
+          <svg id="soundIconOn" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/>
+          </svg>
+          <svg id="soundIconOff" class="w-5 h-5 hidden text-gray-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- СЧЁТЧИКИ РЕСУРСОВ: Сила / Рё / Свитки -->
+      <div class="grid grid-cols-3 gap-2">
+        <div class="glass-card px-3 py-2">
+          <div class="flex items-center gap-1.5 text-[11px] text-gray-400 font-medium">
+            <span>⚔️</span>
+            <span>Сила</span>
+          </div>
+          <div id="resPower" class="text-base font-extrabold text-rose-400 mt-0.5 tracking-tight">0</div>
+        </div>
+
+        <div class="glass-card px-3 py-2">
+          <div class="flex items-center gap-1.5 text-[11px] text-gray-400 font-medium">
+            <span>🪙</span>
+            <span>Рё</span>
+          </div>
+          <div id="resRyo" class="text-base font-extrabold text-amber-400 mt-0.5 tracking-tight">300</div>
+        </div>
+
+        <div class="glass-card px-3 py-2">
+          <div class="flex items-center gap-1.5 text-[11px] text-gray-400 font-medium">
+            <span>📜</span>
+            <span>Свитки</span>
+          </div>
+          <div id="resScrolls" class="text-base font-extrabold text-cyan-400 mt-0.5 tracking-tight">10</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ОСНОВНОЙ КОНТЕНТ ВКЛАДОК -->
+    <main class="px-3.5 pt-3 space-y-4">
+
+      <!-- ================= ВКЛАДКА 1: БОИ ================= -->
+      <section id="tab-battles" class="space-y-3.5">
+        <!-- Выбор 1 из 3 героев -->
+        <div class="glass-card p-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-gray-300">Выбор Шиноби</span>
+            <span class="text-[11px] text-gray-400">50 XP = Уровень · +1 очко</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2" id="battleHeroSelector"></div>
+
+          <!-- Карточка выбранного шиноби со шкалой опыта -->
+          <div id="battleActiveHeroCard" class="inner-card p-3 flex items-center gap-3 accent-border">
+            <div id="battleCardAvatar" class="w-14 h-14 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0"></div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <span id="battleCardName" class="font-extrabold text-sm text-white truncate">Наруто Узумаки</span>
+                <span id="battleCardLevel" class="text-xs font-extrabold accent-text shrink-0">Ур. 1</span>
+              </div>
+              <div id="battleCardFormRank" class="text-[11px] text-gray-400 truncate mt-0.5">
+                Облик: Базовый · Генин (×1.0)
+              </div>
+              <div class="flex justify-between text-[10px] text-gray-300 mt-1.5 mb-0.5">
+                <span id="battleCardXpText">0 / 50 XP</span>
+                <span id="battleCardPointsText" class="text-amber-300 font-semibold">Свободных очков: 0</span>
+              </div>
+              <div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
+                <div id="battleCardXpBar" class="h-full rounded-full transition-all duration-300" style="width: 0%; background: var(--accent);"></div>
+              </div>
+              <div class="flex items-center justify-between text-[11px] font-bold mt-2 pt-1.5 border-t border-white/10">
+                <span class="text-rose-300">❤️ <span id="battleCardHp">130</span></span>
+                <span class="text-amber-300">⚔️ <span id="battleCardAtk">15</span></span>
+                <span class="text-sky-300">🌀 <span id="battleCardChakra">120</span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Подвкладки списков сражений: Ранги D-SSS и Тематические разделы -->
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="setBattleCategory('ranks')" id="catBtnRanks" class="py-2.5 px-3 rounded-xl text-xs font-extrabold btn-press accent-bg text-white shadow-md">
+            🏅 Ранги D — SSS
+          </button>
+          <button onclick="setBattleCategory('special')" id="catBtnSpecial" class="py-2.5 px-3 rounded-xl text-xs font-extrabold btn-press bg-white/10 text-gray-300 border border-white/10">
+            🔥 Акацуки · Обито · Мадара · Финал
+          </button>
+        </div>
+
+        <!-- Контейнер списков сражений -->
+        <div id="battleListsContainer" class="space-y-3"></div>
+      </section>
+
+      <!-- ================= ВКЛАДКА 2: ГЕРОЙ ================= -->
+      <section id="tab-hero" class="hidden space-y-3.5">
+
+        <!-- Переключатель 3 героев + карточка -->
+        <div class="glass-card p-3.5 space-y-3 accent-border">
+          <div class="grid grid-cols-3 gap-2" id="heroTabSelector"></div>
+
+          <div class="flex gap-3.5 items-center pt-1">
+            <div id="heroPortraitBox" class="w-24 h-28 rounded-2xl border border-white/15 flex flex-col items-center justify-center relative shrink-0 overflow-hidden bg-gradient-to-b from-white/10 to-black/60 shadow-lg"></div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-1">
+                <span id="heroFormBadge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-white/10 text-orange-300 truncate">
+                  Базовая форма
+                </span>
+                <span id="heroElementTag" class="text-xs font-semibold text-gray-300 shrink-0">🌀 Ветер</span>
+              </div>
+              <h2 id="heroName" class="text-lg font-extrabold text-white mt-1 leading-tight truncate">Наруто Узумаки</h2>
+              <p id="heroTitle" class="text-xs text-gray-400 truncate mt-0.5">Джинчурики Девятихвостого</p>
+
+              <div class="mt-2">
+                <div class="flex justify-between text-[11px] mb-1">
+                  <span class="font-bold text-white" id="heroLevelText">Уровень 1</span>
+                  <span class="text-gray-400" id="heroXpText">0 / 50 XP</span>
+                </div>
+                <div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
+                  <div id="heroXpBar" class="h-full rounded-full transition-all duration-300" style="width: 0%; background: var(--accent);"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- БЛОК [ ХАРАКТЕРИСТИКИ ] -->
+        <div class="glass-card p-3.5 space-y-3">
+          <div class="text-center">
+            <span class="text-xs font-extrabold tracking-widest uppercase accent-text">
+              [ ХАРАКТЕРИСТИКИ ]
+            </span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="inner-card p-3 flex items-center justify-between">
+              <div>
+                <div class="text-xs text-gray-300 font-semibold flex items-center gap-1">
+                  <span>💪</span> Сила
+                </div>
+                <div id="statStrVal" class="text-xl font-extrabold text-white mt-0.5">0</div>
+                <div class="text-[10px] text-gray-400 mt-0.5">+2 к атаке</div>
+              </div>
+              <button onclick="upgradeStat('str')" class="stat-plus-btn w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 flex items-center justify-center text-lg font-bold text-white btn-press">
+                +
+              </button>
+            </div>
+
+            <div class="inner-card p-3 flex items-center justify-between">
+              <div>
+                <div class="text-xs text-gray-300 font-semibold flex items-center gap-1">
+                  <span>❤️</span> Живучесть
+                </div>
+                <div id="statVitVal" class="text-xl font-extrabold text-white mt-0.5">0</div>
+                <div class="text-[10px] text-gray-400 mt-0.5">+15 к здоровью</div>
+              </div>
+              <button onclick="upgradeStat('vit')" class="stat-plus-btn w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 flex items-center justify-center text-lg font-bold text-white btn-press">
+                +
+              </button>
+            </div>
+
+            <div class="inner-card p-3 flex items-center justify-between">
+              <div>
+                <div class="text-xs text-gray-300 font-semibold flex items-center gap-1">
+                  <span>💨</span> Ловкость
+                </div>
+                <div id="statAgiVal" class="text-xl font-extrabold text-white mt-0.5">0</div>
+                <div class="text-[10px] text-gray-400 mt-0.5">крит и уклон</div>
+              </div>
+              <button onclick="upgradeStat('agi')" class="stat-plus-btn w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 flex items-center justify-center text-lg font-bold text-white btn-press">
+                +
+              </button>
+            </div>
+
+            <div class="inner-card p-3 flex items-center justify-between">
+              <div>
+                <div class="text-xs text-gray-300 font-semibold flex items-center gap-1">
+                  <span>🧠</span> Интеллект
+                </div>
+                <div id="statIntVal" class="text-xl font-extrabold text-white mt-0.5">0</div>
+                <div class="text-[10px] text-gray-400 mt-0.5">МП и урон техник</div>
+              </div>
+              <button onclick="upgradeStat('int')" class="stat-plus-btn w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 flex items-center justify-center text-lg font-bold text-white btn-press">
+                +
+              </button>
+            </div>
+          </div>
+
+          <div class="text-center py-1 border-b border-white/10 pb-2.5">
+            <div class="text-xs font-semibold text-gray-200">
+              Свободные очки: <span id="freePointsVal" class="font-extrabold text-sm accent-text">0</span>
+            </div>
+            <div class="text-[10px] text-gray-400 mt-0.5">
+              За каждый новый уровень (50 XP) — +1 свободное очко.
+            </div>
+          </div>
+
+          <div class="space-y-1.5 text-xs">
+            <div class="flex justify-between items-center">
+              <span class="text-gray-300 flex items-center gap-1.5"><span>⚔️</span> Атака</span>
+              <span id="summaryAtk" class="font-bold text-white">15</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-gray-300 flex items-center gap-1.5"><span>❤️</span> Здоровье</span>
+              <span id="summaryHp" class="font-bold text-white">130</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-gray-300 flex items-center gap-1.5"><span>💎</span> МП (Чакра)</span>
+              <span id="summaryMp" class="font-bold text-sky-300">120 (+15/ход)</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-gray-300 flex items-center gap-1.5"><span>🎯</span> Крит / 💨 Уклон</span>
+              <span id="summaryCritDodge" class="font-bold text-white">6% / 3.0%</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-gray-300 flex items-center gap-1.5"><span>🏅</span> Множитель ранга / формы</span>
+              <span id="summaryMults" class="font-bold text-amber-300">×1.0 / ×1.0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- РАНГИ ШИНОБИ (Покупка за Рё, умножают HP и урон) -->
+        <div class="glass-card p-3.5 space-y-2.5">
+          <div>
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">
+              🏅 РАНГИ ШИНОБИ (МНОЖИТЕЛЬ HP И УРОНА)
+            </h3>
+            <p class="text-[11px] text-gray-400 mt-0.5">
+              Покупай ранги последовательно — каждый ранг умножает итоговые HP и урон.
+            </p>
+          </div>
+          <div id="shinobiRanksContainer" class="space-y-2"></div>
+        </div>
+
+        <!-- ФОРМЫ ВЫБРАННОГО ПЕРСОНАЖА -->
+        <div class="glass-card p-3.5 space-y-2.5">
+          <div>
+            <h3 id="formsSectionTitle" class="text-xs font-extrabold uppercase tracking-wider text-purple-300">
+              🔥 ФОРМЫ ПЕРСОНАЖА
+            </h3>
+            <p class="text-[11px] text-gray-400 mt-0.5">
+              Открывай формы за Рё и переключай активную форму — характеристики умножаются в разы!
+            </p>
+          </div>
+          <div id="formsContainer" class="space-y-2 max-h-[380px] overflow-y-auto pr-1"></div>
+        </div>
+
+        <!-- ТЕХНИКИ ЗА РЁ (Изначально закрыты, после покупки открываются в бою) -->
+        <div class="glass-card p-3.5 space-y-2.5">
+          <div>
+            <h3 id="jutsuSectionTitle" class="text-xs font-extrabold uppercase tracking-wider text-cyan-300">
+              🌀 ТЕХНИКИ ШИНОБИ
+            </h3>
+            <p class="text-[11px] text-gray-400 mt-0.5">
+              Закрытые техники отмечены замком. Купи за Рё, чтобы использовать в бою!
+            </p>
+          </div>
+          <div id="jutsuListContainer" class="space-y-2"></div>
+        </div>
+
+        <!-- СНАРЯЖЕНИЕ И АРТЕФАКТЫ ЗА РЁ -->
+        <div class="glass-card p-3.5 space-y-2.5">
+          <div>
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-emerald-300">
+              ⚔️ ОРУЖИЕ, БРОНЯ И АРТЕФАКТЫ
+            </h3>
+            <p class="text-[11px] text-gray-400 mt-0.5">
+              Покупай за Рё и экипируй: оружие даёт атаку, крит и крит-урон, броня — HP и защиту, артефакты — особые бонусы.
+            </p>
+          </div>
+          <div id="gearContainer" class="space-y-2"></div>
+        </div>
+
+        <!-- БУДУЩИЕ ПЕРСОНАЖИ («СКОРО В ИГРЕ») -->
+        <div class="glass-card p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-gray-300">
+              ✨ НОВЫЕ ПЕРСОНАЖИ
+            </h3>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30">
+              СКОРО В ИГРЕ
+            </span>
+          </div>
+          <div id="comingSoonHeroesGrid" class="grid grid-cols-2 gap-2"></div>
+        </div>
+      </section>
+
+      <!-- ================= ВКЛАДКА 3: АРМИЯ ================= -->
+      <section id="tab-army" class="hidden space-y-3.5">
+        <div class="glass-card p-6 text-center space-y-3 border border-purple-500/30 relative overflow-hidden">
+          <div class="w-16 h-16 mx-auto rounded-2xl bg-purple-500/15 border border-purple-400/30 flex items-center justify-center text-3xl">
+            👥
+          </div>
+          <div class="inline-block text-[11px] font-extrabold uppercase tracking-widest px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">
+            СКОРО В ОБНОВЛЕНИИ
+          </div>
+          <h3 class="text-lg font-extrabold text-white">Система Отрядов и Армии Шиноби</h3>
+          <p class="text-xs text-gray-400 leading-relaxed">
+            В ближайшем обновлении ты сможешь собирать боевой отряд из нескольких шиноби, активировать связки кланов и получать пассивные бонусы к урону, здоровью и добыче Рё.
+          </p>
+          <div class="inner-card p-3 text-left space-y-1.5 text-xs text-gray-300">
+            <div class="flex items-center gap-2"><span>•</span><span>Формирование отряда из 3 бойцов</span></div>
+            <div class="flex items-center gap-2"><span>•</span><span>Совместные приёмы и поддержка в бою</span></div>
+            <div class="flex items-center gap-2"><span>•</span><span>Пассивное усиление армии шиноби</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= ВКЛАДКА 4: ЗАДАНИЯ ================= -->
+      <section id="tab-quests" class="hidden space-y-3">
+        <div class="glass-card p-3.5">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">
+            📜 ОСОБЫЕ БОЕВЫЕ ЗАДАНИЯ
+          </h3>
+          <p class="text-[11px] text-gray-400 mt-0.5">
+            Сразись с опасными целями (Акацуки, Каге и другими). Сверяй рекомендуемый урон и HP перед боем!
+          </p>
+        </div>
+        <div id="questsContainer" class="space-y-2.5"></div>
+      </section>
+
+    </main>
+
+    <!-- НИЖНЕЕ МЕНЮ (4 ВКЛАДКИ) -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-40 bg-[#0d0d17]/95 backdrop-blur-lg border-t border-white/10 px-2 py-2">
+      <div class="grid grid-cols-4 gap-1.5">
+        <button onclick="switchTab('battles')" data-tab="battles" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-gray-400 hover:text-gray-200 transition-all">
+          <span class="text-lg leading-none">⚔️</span>
+          <span class="text-[11px] font-semibold mt-1">Бои</span>
+        </button>
+
+        <button onclick="switchTab('hero')" data-tab="hero" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-gray-400 hover:text-gray-200 transition-all">
+          <span class="text-lg leading-none">🍥</span>
+          <span class="text-[11px] font-semibold mt-1">Герой</span>
+        </button>
+
+        <button onclick="switchTab('army')" data-tab="army" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-gray-400 hover:text-gray-200 transition-all">
+          <span class="text-lg leading-none">👥</span>
+          <span class="text-[11px] font-semibold mt-1">Армия</span>
+        </button>
+
+        <button onclick="switchTab('quests')" data-tab="quests" class="nav-btn relative flex flex-col items-center justify-center py-1.5 rounded-xl text-gray-400 hover:text-gray-200 transition-all">
+          <span class="w-2 h-2 rounded-full bg-rose-500 absolute top-1.5 right-6"></span>
+          <span class="text-lg leading-none">📜</span>
+          <span class="text-[11px] font-semibold mt-1">Задания</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- ========================================================== -->
+    <!-- ЭКРАН ПОЛНОЦЕННОГО БОЯ -->
+    <!-- ========================================================== -->
+    <div id="combatOverlay" class="fixed inset-0 z-50 bg-[#090910] hidden flex-col justify-between max-w-[480px] mx-auto">
+      <!-- Верхняя строка статуса, пауза и выход -->
+      <div class="p-3.5 pb-2 space-y-2 border-b border-white/10 bg-[#0d0d18]">
+        <div class="flex items-center justify-between gap-2">
+          <div id="combatStatusLabel" class="text-xs font-bold text-amber-300 truncate">
+            ⚡ Бой · Ранг D
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="togglePauseCombat()" id="pauseCombatBtn" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/15 text-xs font-bold text-white btn-press">
+              ⏸ Пауза
+            </button>
+            <button onclick="exitCombat()" class="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/30 text-xs font-bold text-rose-300 btn-press">
+              🏳️ Выход
+            </button>
+          </div>
+        </div>
+
+        <!-- Противник: имя, уровень и полоса HP -->
+        <div class="text-center pt-1">
+          <div class="flex items-center justify-center gap-2">
+            <span id="combatEnemyName" class="text-base font-extrabold text-white">Противник</span>
+            <span id="combatEnemyLevel" class="text-xs font-bold px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-300">Ур. 1</span>
+          </div>
+          <div class="w-full h-3.5 bg-white/10 rounded-full overflow-hidden mt-1.5 border border-white/10 relative">
+            <div id="combatEnemyHpBar" class="h-full bg-gradient-to-r from-rose-600 to-orange-500 transition-all duration-200" style="width: 100%;"></div>
+          </div>
+          <div id="combatEnemyHpText" class="text-[11px] font-bold text-rose-200 mt-0.5">100 / 100 HP</div>
+        </div>
+      </div>
+
+      <!-- Центр арены: спрайт/иконка врага и лог ударов -->
+      <div class="flex-1 flex flex-col items-center justify-center px-4 relative overflow-hidden">
+        <div id="combatEnemyAvatar" class="w-28 h-28 rounded-3xl bg-gradient-to-b from-white/10 to-black/60 border border-white/15 flex items-center justify-center text-6xl shadow-2xl enemy-float">
+          🥷
+        </div>
+        <div id="combatDamagePopup" class="mt-2 h-6 text-sm font-black text-amber-300 tracking-wide"></div>
+        <div id="combatLogText" class="mt-1 text-xs text-gray-300 text-center max-w-[360px] min-h-[32px] px-3 py-1 rounded-xl bg-white/5 border border-white/10">
+          Бой начался! Атакуй или используй открытые техники.
+        </div>
+      </div>
+
+      <!-- Нижняя часть боевого экрана: герой (HP и МП), слоты техник, Уклон и Атака -->
+      <div class="p-3.5 pt-2 space-y-2.5 bg-[#0d0d18] border-t border-white/10">
+        <!-- Карточка героя с HP и МП -->
+        <div class="inner-card p-2.5 flex items-center gap-3">
+          <div id="combatHeroAvatar" class="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0"></div>
+          <div class="flex-1 space-y-1.5">
+            <div>
+              <div class="flex justify-between text-[11px] font-bold">
+                <span id="combatHeroName" class="text-white">Наруто</span>
+                <span id="combatHeroHpText" class="text-emerald-300">130 / 130 HP</span>
+              </div>
+              <div class="w-full h-2 bg-white/10 rounded-full overflow-hidden mt-0.5">
+                <div id="combatHeroHpBar" class="h-full bg-gradient-to-r from-emerald-500 to-lime-400 transition-all duration-200" style="width: 100%;"></div>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px] font-bold">
+                <span class="text-sky-300">МП</span>
+                <span id="combatHeroMpText" class="text-sky-200">120 / 120</span>
+              </div>
+              <div class="w-full h-2 bg-white/10 rounded-full overflow-hidden mt-0.5">
+                <div id="combatHeroMpBar" class="h-full bg-gradient-to-r from-sky-500 to-indigo-400 transition-all duration-200" style="width: 100%;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Слоты техник персонажа (закрытые с замками, открытые активны) -->
+        <div id="combatJutsuSlots" class="grid grid-cols-3 gap-2"></div>
+
+        <!-- Кнопки Уклон и крупная Атака (с поддержкой удержания) -->
+        <div class="grid grid-cols-3 gap-2.5 pt-0.5">
+          <button onclick="triggerDodge()" id="dodgeBtn" class="col-span-1 py-3.5 rounded-2xl bg-gradient-to-b from-teal-500/30 to-emerald-700/30 border border-teal-400/40 text-teal-200 font-extrabold text-xs flex flex-col items-center justify-center btn-press shadow-lg">
+            <span class="text-lg leading-none">💨</span>
+            <span class="mt-1">Уклон</span>
+          </button>
+
+          <button
+            id="attackBtn"
+            onmousedown="startHoldAttack()"
+            onmouseup="stopHoldAttack()"
+            onmouseleave="stopHoldAttack()"
+            ontouchstart="event.preventDefault(); startHoldAttack();"
+            ontouchend="stopHoldAttack()"
+            ontouchcancel="stopHoldAttack()"
+            class="col-span-2 py-3.5 rounded-2xl bg-gradient-to-r from-rose-600 via-orange-600 to-amber-500 text-white font-black text-sm flex flex-col items-center justify-center btn-press shadow-xl border border-orange-300/30 select-none"
+          >
+            <div class="flex items-center gap-1.5">
+              <span>⚔️</span>
+              <span>АТАКА</span>
+            </div>
+            <span class="text-[10px] font-semibold text-white/90 mt-0.5">Нажми или зажми для серии</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- МОДАЛЬНОЕ ОКНО ПОБЕДЫ -->
+      <div id="victoryModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="glass-card w-full max-w-[380px] p-4 space-y-3.5 border border-amber-400/40">
+          <div class="text-center space-y-1">
+            <div class="text-3xl">🏆</div>
+            <h3 class="text-xl font-black text-amber-300">Победа!</h3>
+            <p id="victoryEnemySubtitle" class="text-xs text-gray-300">Противник повержен</p>
+          </div>
+
+          <div id="victoryLevelUpBanner" class="hidden inner-card p-2.5 text-center border border-emerald-400/40 bg-emerald-500/10">
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">[ УРОВЕНЬ ПОВЫШЕН ]</div>
+            <div id="victoryLevelUpText" class="text-xs font-bold text-white mt-0.5">Новый уровень · +1 очко характеристик</div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div class="inner-card p-2.5 text-center">
+              <div class="text-[10px] text-gray-400">Получено Рё</div>
+              <div id="victoryRyoGain" class="text-sm font-extrabold text-amber-400 mt-0.5">+0 🪙</div>
+            </div>
+            <div class="inner-card p-2.5 text-center">
+              <div class="text-[10px] text-gray-400">Получено опыта</div>
+              <div id="victoryXpGain" class="text-sm font-extrabold text-cyan-300 mt-0.5">+0 XP</div>
+            </div>
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between text-[11px] text-gray-300">
+              <span id="victoryProgressLabel">Уровень 1</span>
+              <span id="victoryXpBarText">0 / 50 XP</span>
+            </div>
+            <div class="w-full h-2 bg-white/10 rounded-full overflow-hidden">
+              <div id="victoryXpBar" class="h-full bg-amber-400 transition-all duration-300" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button onclick="repeatCurrentBattle()" class="py-2.5 px-3 rounded-xl bg-amber-500 text-black font-extrabold text-xs btn-press">
+              🔁 Ещё раз
+            </button>
+            <button onclick="goToNextBattle()" id="nextBattleBtn" class="py-2.5 px-3 rounded-xl accent-bg text-white font-extrabold text-xs btn-press">
+              ➡️ Следующий
+            </button>
+            <button onclick="closeEndModalAndGoHero()" class="py-2.5 px-3 rounded-xl bg-white/10 text-white font-bold text-xs btn-press">
+              ✨ Очки героя
+            </button>
+            <button onclick="exitCombat()" class="py-2.5 px-3 rounded-xl bg-white/10 text-gray-200 font-bold text-xs btn-press">
+              📋 К списку
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- МОДАЛЬНОЕ ОКНО ПОРАЖЕНИЯ -->
+      <div id="defeatModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="glass-card w-full max-w-[380px] p-4 space-y-3.5 border border-rose-500/40">
+          <div class="text-center space-y-1">
+            <div class="text-3xl">💀</div>
+            <h3 class="text-xl font-black text-rose-400">Поражение</h3>
+            <p id="defeatEnemySubtitle" class="text-xs text-gray-300">Противник оказался сильнее. Прокачайся и вернись!</p>
+          </div>
+
+          <div class="inner-card p-3 space-y-1.5 text-xs text-gray-300">
+            <div class="font-bold text-white mb-1">Как стать сильнее:</div>
+            <div>• Фарми бои, чтобы копить Рё и опыт (50 XP = уровень и +1 очко)</div>
+            <div>• Распредели очки характеристик и купи новый ранг шиноби</div>
+            <div>• Открой форму персонажа, техники, оружие, броню и артефакты</div>
+          </div>
+
+          <div class="space-y-2">
+            <button onclick="closeEndModalAndGoHero()" class="w-full py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-extrabold text-xs btn-press">
+              🍥 Прокачать героя
+            </button>
+            <button onclick="repeatCurrentBattle()" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-extrabold text-xs btn-press">
+              🔁 Ещё раз
+            </button>
+            <button onclick="exitCombat()" class="w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-gray-200 font-bold text-xs btn-press">
+              📋 К списку
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ВСПЛЫВАЮЩЕЕ УВЕДОМЛЕНИЕ -->
+    <div id="toastBox" class="fixed top-4 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-full bg-gray-900/95 border border-white/15 text-xs font-semibold text-white shadow-xl opacity-0 pointer-events-none transition-opacity duration-200 whitespace-nowrap">
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // КОНСТАНТЫ ПРОГРЕССИИ, РАНГОВ, ФОРМ, СНАРЯЖЕНИЯ И БОЁВ
+    // =========================================================================
+    const STORAGE_KEY = 'naruto_path_of_shinobi_save_v1';
+    const XP_PER_LEVEL = 50; // Ровно 50 XP на каждый уровень, +1 свободное очко
+
+    const SHINOBI_RANKS = [
+      { id: 'genin', name: 'Генин', mult: 1.0, cost: 0, desc: 'Базовый ранг шиноби (×1.0 HP и урон)' },
+      { id: 'chunin', name: 'Чунин', mult: 1.35, cost: 120, desc: 'Опытный боец (×1.35 HP и урон)' },
+      { id: 'jonin', name: 'Джонин', mult: 1.8, cost: 350, desc: 'Элитный шиноби (×1.8 HP и урон)' },
+      { id: 'anbu', name: 'АНБУ', mult: 2.4, cost: 800, desc: 'Спецотряд скрытых операций (×2.4 HP и урон)' },
+      { id: 'kage', name: 'Каге', mult: 3.2, cost: 2000, desc: 'Верховный лидер деревни (×3.2 HP и урон)' }
+    ];
+
+    const RANK_REWARD_RANGES = {
+      D: { minRyo: 5, maxRyo: 20, minXp: 5, maxXp: 20, enemies: ['Бродячий пёс', 'Разбойник у ворот', 'Летучая мышь', 'Сбежавший ученик', 'Главарь банды'] },
+      C: { minRyo: 20, maxRyo: 50, minXp: 20, maxXp: 50, enemies: ['Наёмник Волн', 'Охотник-шиноби', 'Водяной клон', 'Страж моста', 'Капитан наёмников'] },
+      B: { minRyo: 50, maxRyo: 100, minXp: 50, maxXp: 100, enemies: ['Экзаменатор Чунин', 'Шиноби Скрытого Звука', 'Мастер кукол', 'Тень Леса Смерти', 'Командир отряда'] },
+      A: { minRyo: 100, maxRyo: 250, minXp: 100, maxXp: 250, enemies: ['Охотник АНБУ-ренегат', 'Мастер стихий', 'Страж святилища', 'Призыватель зверей', 'Джонин-убийца'] },
+      S: { minRyo: 250, maxRyo: 5000, minXp: 250, maxXp: 5000, enemies: ['Клон Хвостатого', 'Мастер запретных техник', 'Посланник Тьмы', 'Хранитель Древних Печатей', 'Легендарный Отступник'] },
+      SS: { minRyo: 1200, maxRyo: 12000, minXp: 800, maxXp: 6000, enemies: ['Странник Измерений', 'Пожиратель Чакры', 'Тёмный Наставник', 'Джинчурики Бездны', 'Страж Врат Судьбы'] },
+      SSS: { minRyo: 3500, maxRyo: 30000, minXp: 2000, maxXp: 15000, enemies: ['Владыка Кошмаров', 'Искажённый Мудрец', 'Абсолютный Хищник', 'Хранитель Истока', 'Божество Поля Боя'] }
+    };
+
+    const SPECIAL_SECTIONS = [
+      {
+        id: 'low_akatsuki',
+        title: '🌑 Низшие Акацуки',
+        badge: '5 целей',
+        enemies: [
+          { name: 'Дейдара', lvl: 12, hp: 420, atk: 34, minRyo: 140, maxRyo: 320, minXp: 120, maxXp: 260, icon: '💣' },
+          { name: 'Сасори', lvl: 14, hp: 540, atk: 42, minRyo: 180, maxRyo: 380, minXp: 150, maxXp: 310, icon: '🎭' },
+          { name: 'Хидан', lvl: 16, hp: 680, atk: 50, minRyo: 220, maxRyo: 460, minXp: 180, maxXp: 360, icon: '🔱' },
+          { name: 'Какузу', lvl: 18, hp: 860, atk: 60, minRyo: 280, maxRyo: 580, minXp: 220, maxXp: 440, icon: '🧵' },
+          { name: 'Зецу', lvl: 20, hp: 1050, atk: 70, minRyo: 350, maxRyo: 720, minXp: 260, maxXp: 520, icon: '🌿' }
+        ]
+      },
+      {
+        id: 'high_akatsuki',
+        title: '🔴 Высшие Акацуки',
+        badge: '5 целей',
+        enemies: [
+          { name: 'Итачи', lvl: 25, hp: 1650, atk: 105, minRyo: 600, maxRyo: 1500, minXp: 450, maxXp: 950, icon: ' crow' , emoji: ' crows' , customIcon: ' crows' },
+          { name: 'Конан', lvl: 27, hp: 1950, atk: 120, minRyo: 750, maxRyo: 1800, minXp: 520, maxXp: 1100, icon: '📄' },
+          { name: 'Обито', lvl: 30, hp: 2450, atk: 145, minRyo: 950, maxRyo: 2400, minXp: 650, maxXp: 1400, icon: '🌀' },
+          { name: 'Пейн', lvl: 33, hp: 3100, atk: 175, minRyo: 1250, maxRyo: 3200, minXp: 850, maxXp: 1800, icon: '🌧️' },
+          { name: 'Кисаме', lvl: 36, hp: 3900, atk: 210, minRyo: 1600, maxRyo: 4500, minXp: 1100, maxXp: 2400, icon: '🦈' }
+        ]
+      },
+      {
+        id: 'obito_arc',
+        title: '🎭 Раздел Обито',
+        badge: '5 этапов',
+        enemies: [
+          { name: '14-летний Обито', lvl: 22, hp: 1250, atk: 82, minRyo: 450, maxRyo: 1100, minXp: 350, maxXp: 750, icon: '⚡' },
+          { name: 'Тоби', lvl: 26, hp: 1850, atk: 112, minRyo: 700, maxRyo: 1700, minXp: 500, maxXp: 1050, icon: '🍭' },
+          { name: 'Белая маска', lvl: 32, hp: 2900, atk: 165, minRyo: 1150, maxRyo: 2900, minXp: 800, maxXp: 1700, icon: '⚪' },
+          { name: 'Неконтролируемый Джубито', lvl: 38, hp: 4800, atk: 250, minRyo: 2000, maxRyo: 5500, minXp: 1400, maxXp: 3200, icon: '👹' },
+          { name: 'Джубито (100% контроль)', lvl: 42, hp: 6800, atk: 330, minRyo: 3000, maxRyo: 8500, minXp: 2200, maxXp: 5000, icon: '🌑' }
+        ]
+      },
+      {
+        id: 'madara_arc',
+        title: '🔥 Раздел Мадары',
+        badge: '5 этапов',
+        enemies: [
+          { name: 'Мадара (Долина Завершения)', lvl: 35, hp: 3600, atk: 195, minRyo: 1500, maxRyo: 4000, minXp: 1050, maxXp: 2300, icon: '⛰️' },
+          { name: 'Эдо-Мадара', lvl: 40, hp: 5600, atk: 285, minRyo: 2500, maxRyo: 6800, minXp: 1800, maxXp: 4000, icon: '☄️' },
+          { name: 'Безглазый живой Мадара', lvl: 44, hp: 7800, atk: 375, minRyo: 3600, maxRyo: 9800, minXp: 2600, maxXp: 6000, icon: '👁️' },
+          { name: 'Джубидара (1 риннеган)', lvl: 48, hp: 11200, atk: 510, minRyo: 5200, maxRyo: 15000, minXp: 4000, maxXp: 9000, icon: '🟣' },
+          { name: 'Идеальный Джубидара (наследник Кагуи)', lvl: 52, hp: 16000, atk: 700, minRyo: 8000, maxRyo: 25000, minXp: 6000, maxXp: 14000, icon: '👑' }
+        ]
+      },
+      {
+        id: 'final_arc',
+        title: '🌌 Раздел Финал',
+        badge: '5 боссов',
+        enemies: [
+          { name: 'Пейн', lvl: 34, hp: 3400, atk: 188, minRyo: 1400, maxRyo: 3800, minXp: 1000, maxXp: 2200, icon: '🌧️' },
+          { name: 'Джубито', lvl: 43, hp: 7200, atk: 350, minRyo: 3300, maxRyo: 9000, minXp: 2400, maxXp: 5500, icon: '🌑' },
+          { name: 'Джубидара', lvl: 50, hp: 13500, atk: 600, minRyo: 6500, maxRyo: 19000, minXp: 4800, maxXp: 11000, icon: '🟣' },
+          { name: 'Кагуя', lvl: 56, hp: 22000, atk: 920, minRyo: 12000, maxRyo: 35000, minXp: 8500, maxXp: 20000, icon: '🌕' },
+          { name: 'Саске', lvl: 60, hp: 28500, atk: 1180, minRyo: 18000, maxRyo: 50000, minXp: 12000, maxXp: 30000, icon: '⚡' }
+        ]
+      }
+    ];
+
+    // Исправляем иконку Итачи на корректный эмодзи ворона
+    SPECIAL_SECTIONS[1].enemies[0].icon = '🐦‍⬛';
+
+    const QUEST_TARGETS = [
+      {
+        id: 'q_deidara',
+        title: 'Охота на взрывника Акацуки — Дейдара',
+        difficulty: 'Высокая · Ранг A',
+        recDmg: '85+',
+        recHp: '500+',
+        enemy: { name: 'Дейдара (Миссия)', lvl: 13, hp: 460, atk: 36, minRyo: 180, maxRyo: 380, minXp: 150, maxXp: 300, icon: '💣' }
+      },
+      {
+        id: 'q_itachi',
+        title: 'Дуэль под красной луной — Итачи Учиха',
+        difficulty: 'Очень высокая · Ранг S',
+        recDmg: '240+',
+        recHp: '1800+',
+        enemy: { name: 'Итачи Учиха (Задание)', lvl: 26, hp: 1750, atk: 112, minRyo: 700, maxRyo: 1700, minXp: 520, maxXp: 1100, icon: '🐦‍⬛' }
+      },
+      {
+        id: 'q_pain',
+        title: 'Штурм шести путей — Пейн',
+        difficulty: 'Смертельная · Ранг SS',
+        recDmg: '420+',
+        recHp: '3400+',
+        enemy: { name: 'Пейн (Задание)', lvl: 34, hp: 3300, atk: 180, minRyo: 1400, maxRyo: 3600, minXp: 950, maxXp: 2000, icon: '🌧️' }
+      },
+      {
+        id: 'q_kage',
+        title: 'Испытание Объединённых Каге',
+        difficulty: 'Легендарная · Ранг SSS',
+        recDmg: '950+',
+        recHp: '9000+',
+        enemy: { name: 'Совет Пяти Каге', lvl: 47, hp: 10500, atk: 470, minRyo: 5000, maxRyo: 14000, minXp: 3800, maxXp: 8500, icon: '👑' }
+      }
+    ];
+
+    const GEAR_CATALOG = [
+      {
+        id: 'wp_kunai',
+        slot: 'weapon',
+        name: 'Усиленный кунай Листа',
+        cost: 70,
+        atkBonus: 6,
+        critBonus: 5,
+        critDmgBonus: 25,
+        hpBonus: 0,
+        dmgReduction: 0,
+        effectText: '+6 Атака · +5% Крит · +25% Крит-урон',
+        icon: '🗡️'
+      },
+      {
+        id: 'wp_blade',
+        slot: 'weapon',
+        name: 'Клинок потока чакры',
+        cost: 240,
+        atkBonus: 18,
+        critBonus: 10,
+        critDmgBonus: 50,
+        hpBonus: 0,
+        dmgReduction: 0,
+        effectText: '+18 Атака · +10% Крит · +50% Крит-урон',
+        icon: '⚔️'
+      },
+      {
+        id: 'ar_vest',
+        slot: 'armor',
+        name: 'Тактический жилет шиноби',
+        cost: 75,
+        atkBonus: 0,
+        critBonus: 0,
+        critDmgBonus: 0,
+        hpBonus: 50,
+        dmgReduction: 6,
+        effectText: '+50 HP · -6% входящего урона',
+        icon: '🦺'
+      },
+      {
+        id: 'ar_anbu',
+        slot: 'armor',
+        name: 'Доспех скрытого отряда',
+        cost: 260,
+        atkBonus: 0,
+        critBonus: 0,
+        critDmgBonus: 0,
+        hpBonus: 140,
+        dmgReduction: 14,
+        effectText: '+140 HP · -14% входящего урона',
+        icon: '🛡️'
+      },
+      {
+        id: 'af_scroll',
+        slot: 'artifact',
+        name: 'Свиток Мудреца Стихий',
+        cost: 180,
+        atkBonus: 10,
+        critBonus: 4,
+        critDmgBonus: 20,
+        hpBonus: 60,
+        dmgReduction: 5,
+        effectText: '+10 Атака · +60 HP · +20% Крит-урон · -5% урон',
+        icon: '📜'
+      },
+      {
+        id: 'af_relic',
+        slot: 'artifact',
+        name: 'Реликвия Шести Путей',
+        cost: 900,
+        atkBonus: 45,
+        critBonus: 12,
+        critDmgBonus: 70,
+        hpBonus: 320,
+        dmgReduction: 15,
+        effectText: '+45 Атака · +320 HP · +70% Крит-урон · -15% урон',
+        icon: '🔮'
+      }
+    ];
+
+    const COMING_SOON_HEROES = [
+      { name: 'Обито', role: 'Камуи · Мангекё', icon: '🌀' },
+      { name: 'Мадара', role: 'Риннеган · Сусаноо', icon: '🔥' },
+      { name: 'Итачи', role: 'Цукуёми · Аматэрасу', icon: '🐦‍⬛' },
+      { name: 'Пейн', role: 'Шесть Путей · Шинра Тенсей', icon: '🌧️' },
+      { name: 'Кисаме', role: 'Самехада · Водная тюрьма', icon: '🦈' },
+      { name: 'Минато', role: 'Жёлтая Молния · Хирайшин', icon: '⚡' }
+    ];
+
+    function createDefaultState() {
+      return {
+        playerName: 'Shinobi',
+        ryo: 300,
+        scrolls: 10,
+        sound: true,
+        activeTab: 'battles',
+        battleCategory: 'ranks',
+        selectedHeroId: 'naruto',
+        shinobiRankIndex: 0, // Индекс в SHINOBI_RANKS
+        completedQuests: {},
+        ownedGear: [],
+        equippedGear: {
+          weapon: null,
+          armor: null,
+          artifact: null
+        },
+        heroes: {
+          naruto: {
+            id: 'naruto',
+            shortName: 'Наруто',
+            name: 'Наруто Узумаки',
+            title: 'Джинчурики Девятихвостого',
+            element: '🌀 Ветер',
+            accent: '#ff7b00',
+            accentGlow: 'rgba(255, 123, 0, 0.28)',
+            badgeBg: 'from-orange-500/30 to-amber-900/50',
+            level: 1,
+            xp: 0,
+            freePoints: 0,
+            baseAtk: 15,
+            baseHp: 130,
+            baseMp: 120,
+            baseCrit: 6,
+            baseDodge: 3.0,
+            stats: { str: 0, vit: 0, agi: 0, int: 0 },
+            activeFormId: 'n_base',
+            unlockedForms: ['n_base'],
+            forms: [
+              { id: 'n_base', name: 'Базовый Наруто', mult: 1.0, cost: 0 },
+              { id: 'n_f1', name: '1. Покров чакры лиса (бой с Неджи)', mult: 1.6, cost: 100 },
+              { id: 'n_f2', name: '2. Однохвостый покров', mult: 2.2, cost: 220 },
+              { id: 'n_f3', name: '3. Двухвостый покров', mult: 3.0, cost: 400 },
+              { id: 'n_f4', name: '4. Пятихвостый покров', mult: 4.2, cost: 700 },
+              { id: 'n_f5', name: '5. Семихвостый со скелетами (бой с Пейном)', mult: 6.0, cost: 1200 },
+              { id: 'n_f6', name: '6. Девятихвостый («Бешеный Наруто»)', mult: 8.5, cost: 2000 },
+              { id: 'n_f7', name: '7. КСМ1 (Режим Покрова Девятихвостого)', mult: 12.0, cost: 3500 },
+              { id: 'n_f8', name: '8. КСМ2 (Полный контроль Курамы)', mult: 17.5, cost: 6000 },
+              { id: 'n_f9', name: '9. Фулл Курама КСМ2', mult: 25.0, cost: 10000 },
+              { id: 'n_f10', name: '10. Рикудо чакра и КСМ2', mult: 38.0, cost: 18000 }
+            ],
+            jutsus: [
+              { id: 'n_j1', name: 'Теневое клонирование', desc: 'Серия ударов клонов', mult: 1.6, mpCost: 20, cost: 60, unlocked: false, icon: '👥' },
+              { id: 'n_j2', name: 'Расенган', desc: 'Вихрь сжатой чакры', mult: 2.4, mpCost: 35, cost: 180, unlocked: false, icon: '🌀' },
+              { id: 'n_j3', name: 'Расен-Сюрикен', desc: 'Буря ветряных лезвий', mult: 3.5, mpCost: 55, cost: 450, unlocked: false, icon: '🌪️' }
+            ]
+          },
+          sasuke: {
+            id: 'sasuke',
+            shortName: 'Саске',
+            name: 'Саске Учиха',
+            title: 'Мститель клана Учиха',
+            element: '⚡ Молния / 🔥 Огонь',
+            accent: '#8b5cf6',
+            accentGlow: 'rgba(139, 92, 246, 0.30)',
+            badgeBg: 'from-violet-600/30 to-indigo-950/60',
+            level: 1,
+            xp: 0,
+            freePoints: 0,
+            baseAtk: 17,
+            baseHp: 115,
+            baseMp: 110,
+            baseCrit: 10,
+            baseDodge: 4.5,
+            stats: { str: 0, vit: 0, agi: 0, int: 0 },
+            activeFormId: 's_base',
+            unlockedForms: ['s_base'],
+            forms: [
+              { id: 's_base', name: 'Базовый Саске', mult: 1.0, cost: 0 },
+              { id: 's_f1', name: '1. Саске — сражение с Гаарой', mult: 1.7, cost: 110 },
+              { id: 's_f2', name: '2. Саске — Долина Завершения', mult: 2.5, cost: 260 },
+              { id: 's_f3', name: '3. Саске после тренировок у Итачи', mult: 3.8, cost: 520 },
+              { id: 's_f4', name: '4. Пробуждение Мангекё Шарингана', mult: 5.8, cost: 950 },
+              { id: 's_f5', name: '5. Саске — Вечный Мангекё (ВМШ)', mult: 9.0, cost: 1800 },
+              { id: 's_f6', name: '6. Саске 4МВШ с силой сендзютсу (Джуго)', mult: 14.5, cost: 3400 },
+              { id: 's_f7', name: '7. Саске — Рикудо чакра и Риннеган', mult: 24.0, cost: 7500 },
+              { id: 's_f8', name: '8. Саске из Долины Завершения (9 Биджу)', mult: 36.0, cost: 16000 }
+            ],
+            jutsus: [
+              { id: 's_j1', name: 'Огненный Шар', desc: 'Мощный поток пламени', mult: 1.7, mpCost: 22, cost: 60, unlocked: false, icon: '🔥' },
+              { id: 's_j2', name: 'Чидори', desc: 'Пробивающий разряд молнии', mult: 2.5, mpCost: 38, cost: 180, unlocked: false, icon: '⚡' },
+              { id: 's_j3', name: 'Аматэрасу', desc: 'Неугасимое чёрное пламя', mult: 3.6, mpCost: 58, cost: 450, unlocked: false, icon: '🖤' }
+            ]
+          },
+          kakashi: {
+            id: 'kakashi',
+            shortName: 'Какаши',
+            name: 'Какаши Хатаке',
+            title: 'Копирующий Ниндзя',
+            element: '⚡ Молния / 💧 Вода',
+            accent: '#06b6d4',
+            accentGlow: 'rgba(6, 182, 212, 0.28)',
+            badgeBg: 'from-cyan-500/30 to-slate-900/60',
+            level: 1,
+            xp: 0,
+            freePoints: 0,
+            baseAtk: 16,
+            baseHp: 120,
+            baseMp: 130,
+            baseCrit: 8,
+            baseDodge: 4.0,
+            stats: { str: 0, vit: 0, agi: 0, int: 0 },
+            activeFormId: 'k_base',
+            unlockedForms: ['k_base'],
+            forms: [
+              { id: 'k_base', name: 'Базовый Какаши', mult: 1.0, cost: 0 },
+              { id: 'k_f1', name: '1. Какаши — Мост Каннаби', mult: 1.6, cost: 100 },
+              { id: 'k_f2', name: '2. Какаши — АНБУ', mult: 2.6, cost: 280 },
+              { id: 'k_f3', name: '3. Какаши — Сенсей Команды №7', mult: 4.0, cost: 580 },
+              { id: 'k_f4', name: '4. Какаши — Шаринган', mult: 6.5, cost: 1100 },
+              { id: 'k_f5', name: '5. Какаши — Мангекё Шаринган', mult: 10.5, cost: 2200 },
+              { id: 'k_f6', name: '6. Какаши — Шестой Хокаге', mult: 16.5, cost: 4500 },
+              { id: 'k_f7', name: '7. Какаши — ДМШ (Двойной Мангекё)', mult: 29.0, cost: 11000 }
+            ],
+            jutsus: [
+              { id: 'k_j1', name: 'Водяной Дракон', desc: 'Мощный поток воды', mult: 1.6, mpCost: 22, cost: 60, unlocked: false, icon: '🐉' },
+              { id: 'k_j2', name: 'Райкири', desc: 'Клинок молнии Хатаке', mult: 2.5, mpCost: 38, cost: 180, unlocked: false, icon: '💠' },
+              { id: 'k_j3', name: 'Камуи', desc: 'Искажение пространства', mult: 3.6, mpCost: 58, cost: 450, unlocked: false, icon: '🌀' }
+            ]
+          }
+        }
+      };
+    }
+
+    let gameState = loadGameState();
+
+    function loadGameState() {
+      const def = createDefaultState();
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return def;
+        const parsed = JSON.parse(raw);
+        return {
+          ...def,
+          ...parsed,
+          equippedGear: { ...def.equippedGear, ...(parsed.equippedGear || {}) },
+          completedQuests: { ...(parsed.completedQuests || {}) },
+          heroes: {
+            naruto: { ...def.heroes.naruto, ...(parsed.heroes?.naruto || {}), stats: { ...def.heroes.naruto.stats, ...(parsed.heroes?.naruto?.stats || {}) } },
+            sasuke: { ...def.heroes.sasuke, ...(parsed.heroes?.sasuke || {}), stats: { ...def.heroes.sasuke.stats, ...(parsed.heroes?.sasuke?.stats || {}) } },
+            kakashi: { ...def.heroes.kakashi, ...(parsed.heroes?.kakashi || {}), stats: { ...def.heroes.kakashi.stats, ...(parsed.heroes?.kakashi?.stats || {}) } }
+          }
+        };
+      } catch (e) {
+        return def;
+      }
+    }
+
+    function saveGameState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(gameState));
+      } catch (e) {
+        // Игнорируем ошибки хранилища в приватном режиме
+      }
+    }
+
+    // Интеграция Telegram WebApp с безопасным fallback для браузера
+    function initTelegramWebApp() {
+      try {
+        const tg = window.Telegram && window.Telegram.WebApp;
+        if (tg) {
+          tg.ready();
+          tg.expand();
+          const user = tg.initDataUnsafe && tg.initDataUnsafe.user;
+          if (user && (user.first_name || user.username)) {
+            gameState.playerName = user.first_name || user.username;
+          }
+        }
+      } catch (e) {
+        // Fallback для обычного браузера
+      }
+    }
+
+    // =========================================================================
+    // РАСЧЁТ ХАРАКТЕРИСТИК ГЕРОЯ
+    // =========================================================================
+    function getShinobiRank() {
+      return SHINOBI_RANKS[gameState.shinobiRankIndex] || SHINOBI_RANKS[0];
+    }
+
+    function getActiveForm(hero) {
+      return hero.forms.find(f => f.id === hero.activeFormId) || hero.forms[0];
+    }
+
+    function getEquippedItems() {
+      return ['weapon', 'armor', 'artifact']
+        .map(slot => GEAR_CATALOG.find(item => item.id === gameState.equippedGear[slot]))
+        .filter(Boolean);
+    }
+
+    function calcHeroStats(hero) {
+      const rank = getShinobiRank();
+      const form = getActiveForm(hero);
+      const gearList = getEquippedItems();
+
+      let gearAtk = 0;
+      let gearHp = 0;
+      let gearCrit = 0;
+      let gearCritDmg = 150; // Базовый крит-урон 150%
+      let dmgReduction = 0;
+
+      for (const item of gearList) {
+        gearAtk += item.atkBonus || 0;
+        gearHp += item.hpBonus || 0;
+        gearCrit += item.critBonus || 0;
+        gearCritDmg += item.critDmgBonus || 0;
+        dmgReduction += item.dmgReduction || 0;
+      }
+
+      const rawAtk = hero.baseAtk + hero.stats.str * 2 + gearAtk;
+      const rawHp = hero.baseHp + hero.stats.vit * 15 + gearHp;
+
+      const totalMult = rank.mult * form.mult;
+      const atk = Math.round(rawAtk * totalMult);
+      const hp = Math.round(rawHp * totalMult);
+      const mp = hero.baseMp + hero.stats.int * 12;
+      const crit = Math.min(75, Math.round(hero.baseCrit + hero.stats.agi * 1.5 + gearCrit));
+      const dodge = Math.min(50, +(hero.baseDodge + hero.stats.agi * 1.2).toFixed(1));
+      const jutsuBonusPct = hero.stats.int * 5;
+      const power = Math.round(atk * 4 + hp * 0.45 + mp * 0.25 + crit * 3 + gearCritDmg * 0.2);
+
+      return {
+        atk,
+        hp,
+        mp,
+        crit,
+        critDmgPct: gearCritDmg,
+        dodge,
+        dmgReduction: Math.min(65, dmgReduction),
+        jutsuBonusPct,
+        rankMult: rank.mult,
+        formMult: form.mult,
+        power
+      };
+    }
+
+    // Начисление опыта: каждые 50 XP = +1 уровень и +1 свободное очко
+    function grantXpToHero(hero, xpGain) {
+      hero.xp += xpGain;
+      let levelsGained = 0;
+      while (hero.xp >= XP_PER_LEVEL) {
+        hero.xp -= XP_PER_LEVEL;
+        hero.level += 1;
+        hero.freePoints += 1;
+        levelsGained += 1;
+      }
+      return levelsGained;
+    }
+
+    function randomInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    // =========================================================================
+    // SVG АВАТАРКИ ГЕРОЕВ
+    // =========================================================================
+    function getHeroSvg(heroId, sizeClass = 'w-12 h-12') {
+      if (heroId === 'naruto') {
+        return `
+          <svg class="${sizeClass} avatar-aura" viewBox="0 0 100 100" fill="none">
+            <circle cx="50" cy="50" r="44" fill="url(#narutoG)" stroke="#fb923c" stroke-width="2.5"/>
+            <path d="M50 50 m0 -4 a4 4 0 1 1 -3 6.5 a8 8 0 1 1 8 -10 a13 13 0 1 1 -13 14 a18 18 0 1 1 19 -18 a23 23 0 1 1 -24 22"
+                  stroke="#fff" stroke-width="4.5" stroke-linecap="round"/>
+            <defs>
+              <radialGradient id="narutoG" cx="50%" cy="35%" r="65%">
+                <stop offset="0%" stop-color="#ff9900"/>
+                <stop offset="100%" stop-color="#9a3412"/>
+              </radialGradient>
+            </defs>
+          </svg>`;
+      }
+      if (heroId === 'sasuke') {
+        return `
+          <svg class="${sizeClass} avatar-aura" viewBox="0 0 100 100" fill="none">
+            <circle cx="50" cy="50" r="44" fill="#7f1d1d" stroke="#a78bfa" stroke-width="2.5"/>
+            <circle cx="50" cy="50" r="35" fill="#dc2626"/>
+            <circle cx="50" cy="50" r="20" stroke="#111827" stroke-width="2.5"/>
+            <circle cx="50" cy="50" r="7" fill="#111827"/>
+            <circle cx="50" cy="29" r="4" fill="#111827"/>
+            <circle cx="68" cy="60" r="4" fill="#111827"/>
+            <circle cx="32" cy="60" r="4" fill="#111827"/>
+          </svg>`;
+      }
+      return `
+        <svg class="${sizeClass} avatar-aura" viewBox="0 0 100 100" fill="none">
+          <circle cx="50" cy="50" r="44" fill="url(#kakashiG)" stroke="#22d3ee" stroke-width="2.5"/>
+          <path d="M55 18 L34 52 H50 L44 82 L68 46 H52 L55 18 Z" fill="#e0f2fe" stroke="#06b6d4" stroke-width="2" stroke-linejoin="round"/>
+          <defs>
+            <radialGradient id="kakashiG" cx="50%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#0891b2"/>
+              <stop offset="100%" stop-color="#0f172a"/>
+            </radialGradient>
+          </defs>
+        </svg>`;
+    }
+
+    // =========================================================================
+    // ОТРИСОВКА ИНТЕРФЕЙСА
+    // =========================================================================
+    function renderUI() {
+      const hero = gameState.heroes[gameState.selectedHeroId];
+      const rank = getShinobiRank();
+      const form = getActiveForm(hero);
+      const stats = calcHeroStats(hero);
+
+      const shell = document.getElementById('appShell');
+      shell.style.setProperty('--accent', hero.accent);
+      shell.style.setProperty('--accent-glow', hero.accentGlow);
+
+      // Верхняя панель
+      document.getElementById('headerPlayerName').textContent = gameState.playerName;
+      document.getElementById('headerAvatar').innerHTML = getHeroSvg(hero.id, 'w-8 h-8');
+      document.getElementById('headerLevelBadge').textContent = `Ур. ${hero.level}`;
+      document.getElementById('headerShinobiRankBadge').textContent = `${rank.name} ×${rank.mult}`;
+      document.getElementById('headerSubtitle').textContent = `${hero.shortName} · ${form.name}`;
+
+      const xpPct = Math.min(100, Math.round((hero.xp / XP_PER_LEVEL) * 100));
+      document.getElementById('headerXpBar').style.width = `${xpPct}%`;
+
+      document.getElementById('resPower').textContent = stats.power.toLocaleString('ru-RU');
+      document.getElementById('resRyo').textContent = gameState.ryo.toLocaleString('ru-RU');
+      document.getElementById('resScrolls').textContent = gameState.scrolls.toLocaleString('ru-RU');
+
+      // Вкладка «Бои» — выбор героя и карточка со шкалой 50 XP
+      document.getElementById('battleHeroSelector').innerHTML = Object.values(gameState.heroes).map(h => {
+        const active = h.id === hero.id;
+        return `
+          <button onclick="selectHero('${h.id}')" class="inner-card p-2 flex flex-col items-center justify-center gap-1 btn-press ${active ? 'accent-border bg-white/10' : 'opacity-70 hover:opacity-100'}">
+            ${getHeroSvg(h.id, 'w-8 h-8')}
+            <span class="text-xs font-bold text-white">${h.shortName}</span>
+            <span class="text-[10px] text-gray-400">Ур. ${h.level}</span>
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('battleCardAvatar').innerHTML = getHeroSvg(hero.id, 'w-11 h-11');
+      document.getElementById('battleCardName').textContent = hero.name;
+      document.getElementById('battleCardLevel').textContent = `Ур. ${hero.level}`;
+      document.getElementById('battleCardFormRank').textContent = `${form.name} · ${rank.name} (×${rank.mult})`;
+      document.getElementById('battleCardXpText').textContent = `${hero.xp} / ${XP_PER_LEVEL} XP`;
+      document.getElementById('battleCardPointsText').textContent = `Свободных очков: ${hero.freePoints}`;
+      document.getElementById('battleCardXpBar').style.width = `${xpPct}%`;
+      document.getElementById('battleCardHp').textContent = stats.hp.toLocaleString('ru-RU');
+      document.getElementById('battleCardAtk').textContent = stats.atk.toLocaleString('ru-RU');
+      document.getElementById('battleCardChakra').textContent = stats.mp.toLocaleString('ru-RU');
+
+      renderBattleLists();
+
+      // Вкладка «Герой»
+      document.getElementById('heroTabSelector').innerHTML = Object.values(gameState.heroes).map(h => {
+        const active = h.id === hero.id;
+        return `
+          <button onclick="selectHero('${h.id}')" class="inner-card p-2 flex items-center justify-center gap-2 btn-press ${active ? 'accent-border bg-white/10' : 'opacity-70 hover:opacity-100'}">
+            ${getHeroSvg(h.id, 'w-6 h-6')}
+            <span class="text-xs font-bold text-white">${h.shortName}</span>
+          </button>
+        `;
+      }).join('');
+
+      const portraitBox = document.getElementById('heroPortraitBox');
+      portraitBox.className = `w-24 h-28 rounded-2xl border border-white/15 flex flex-col items-center justify-center relative shrink-0 overflow-hidden bg-gradient-to-b ${hero.badgeBg} shadow-lg`;
+      portraitBox.innerHTML = `
+        ${getHeroSvg(hero.id, 'w-16 h-16')}
+        <span class="text-[10px] font-bold uppercase tracking-wider text-white/90 mt-1.5 bg-black/45 px-2 py-0.5 rounded-full">
+          ×${form.mult}
+        </span>
+      `;
+
+      document.getElementById('heroFormBadge').textContent = form.name;
+      document.getElementById('heroFormBadge').style.color = hero.accent;
+      document.getElementById('heroElementTag').textContent = hero.element;
+      document.getElementById('heroName').textContent = hero.name;
+      document.getElementById('heroTitle').textContent = hero.title;
+      document.getElementById('heroLevelText').textContent = `Уровень ${hero.level}`;
+      document.getElementById('heroXpText').textContent = `${hero.xp} / ${XP_PER_LEVEL} XP`;
+      document.getElementById('heroXpBar').style.width = `${xpPct}%`;
+
+      // Характеристики
+      document.getElementById('statStrVal').textContent = hero.stats.str;
+      document.getElementById('statVitVal').textContent = hero.stats.vit;
+      document.getElementById('statAgiVal').textContent = hero.stats.agi;
+      document.getElementById('statIntVal').textContent = hero.stats.int;
+      document.getElementById('freePointsVal').textContent = hero.freePoints;
+
+      document.querySelectorAll('.stat-plus-btn').forEach(btn => {
+        if (hero.freePoints > 0) {
+          btn.style.borderColor = hero.accent;
+          btn.style.color = '#fff';
+          btn.style.opacity = '1';
+        } else {
+          btn.style.borderColor = 'rgba(255,255,255,0.08)';
+          btn.style.color = '#6b7280';
+          btn.style.opacity = '0.5';
+        }
+      });
+
+      document.getElementById('summaryAtk').textContent = stats.atk.toLocaleString('ru-RU');
+      document.getElementById('summaryHp').textContent = stats.hp.toLocaleString('ru-RU');
+      document.getElementById('summaryMp').textContent = `${stats.mp} (+15/ход)`;
+      document.getElementById('summaryCritDodge').textContent = `${stats.crit}% / ${stats.dodge}%`;
+      document.getElementById('summaryMults').textContent = `×${rank.mult} / ×${form.mult}`;
+
+      renderShinobiRanks();
+      renderForms(hero);
+      renderJutsus(hero);
+      renderGear();
+      renderComingSoonHeroes();
+      renderQuests();
+
+      // Активная вкладка нижнего меню
+      document.querySelectorAll('#tab-battles, #tab-hero, #tab-army, #tab-quests').forEach(sec => {
+        const secTab = sec.id.replace('tab-', '');
+        sec.classList.toggle('hidden', secTab !== gameState.activeTab);
+      });
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isCurrent = btn.dataset.tab === gameState.activeTab;
+        if (isCurrent) {
+          btn.classList.add('text-white');
+          btn.classList.remove('text-gray-400');
+          btn.style.background = hero.accentGlow;
+          btn.style.border = `1px solid ${hero.accent}`;
+        } else {
+          btn.classList.remove('text-white');
+          btn.classList.add('text-gray-400');
+          btn.style.background = 'transparent';
+          btn.style.border = '1px solid transparent';
+        }
+      });
+
+      saveGameState();
+    }
+
+    function renderBattleLists() {
+      const container = document.getElementById('battleListsContainer');
+      const ranksBtn = document.getElementById('catBtnRanks');
+      const specBtn = document.getElementById('catBtnSpecial');
+
+      if (gameState.battleCategory === 'ranks') {
+        ranksBtn.className = 'py-2.5 px-3 rounded-xl text-xs font-extrabold btn-press accent-bg text-white shadow-md';
+        specBtn.className = 'py-2.5 px-3 rounded-xl text-xs font-extrabold btn-press bg-white/10 text-gray-300 border border-white/10';
+
+        const rankOrder = ['D', 'C', 'B', 'A', 'S', 'SS', 'SSS'];
+        container.innerHTML = rankOrder.map((rKey, rIdx) => {
+          const cfg = RANK_REWARD_RANGES[rKey];
+          const baseLvl = rIdx * 5 + 1;
+          const baseHp = Math.round(90 * Math.pow(1.65, rIdx));
+          const baseAtk = Math.round(10 * Math.pow(1.55, rIdx));
+
+          return `
+            <div class="glass-card p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center font-black text-amber-300 text-sm shrink-0">
+                    ${rKey}
+                  </div>
+                  <div>
+                    <div class="text-sm font-extrabold text-white">Ранг ${rKey} · Многоразовые бои</div>
+                    <div class="text-[11px] text-gray-400">
+                      Рё: <span class="text-amber-300 font-semibold">${cfg.minRyo}–${cfg.maxRyo}</span> · XP: <span class="text-cyan-300 font-semibold">${cfg.minXp}–${cfg.maxXp}</span>
+                    </div>
+                  </div>
+                </div>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                  Повтор ∞
+                </span>
+              </div>
+
+              <div class="grid grid-cols-5 gap-1.5">
+                ${cfg.enemies.map((eName, idx) => {
+                  const stageNum = idx + 1;
+                  const eLvl = baseLvl + idx;
+                  const eHp = Math.round(baseHp * (1 + idx * 0.22));
+                  const eAtk = Math.round(baseAtk * (1 + idx * 0.18));
+                  const payload = encodeURIComponent(JSON.stringify({
+                    category: 'rank',
+                    rankKey: rKey,
+                    stageIndex: idx,
+                    name: eName,
+                    lvl: eLvl,
+                    hp: eHp,
+                    atk: eAtk,
+                    minRyo: cfg.minRyo,
+                    maxRyo: cfg.maxRyo,
+                    minXp: cfg.minXp,
+                    maxXp: cfg.maxXp,
+                    icon: rKey === 'SSS' ? '👑' : rKey === 'SS' ? '🌑' : '🥷'
+                  }));
+                  return `
+                    <button onclick="startBattleFromEncoded('${payload}')" class="py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 text-xs font-extrabold text-white btn-press">
+                      Бой ${stageNum}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        }).join('');
+      } else {
+        specBtn.className = 'py-2.5 px-3 rounded-xl text-xs font-extrabold btn-press accent-bg text-white shadow-md';
+        ranksBtn.className = 'py-2.5 px-3 rounded-xl text-xs font-extrabold btn-press bg-white/10 text-gray-300 border border-white/10';
+
+        container.innerHTML = SPECIAL_SECTIONS.map((sec, secIdx) => {
+          return `
+            <div class="glass-card p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-extrabold text-white">${sec.title}</h3>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/10 text-gray-300">${sec.badge}</span>
+              </div>
+              <div class="space-y-2">
+                ${sec.enemies.map((en, enIdx) => {
+                  const payload = encodeURIComponent(JSON.stringify({
+                    category: 'special',
+                    sectionIndex: secIdx,
+                    enemyIndex: enIdx,
+                    name: en.name,
+                    lvl: en.lvl,
+                    hp: en.hp,
+                    atk: en.atk,
+                    minRyo: en.minRyo,
+                    maxRyo: en.maxRyo,
+                    minXp: en.minXp,
+                    maxXp: en.maxXp,
+                    icon: en.icon
+                  }));
+                  return `
+                    <div class="inner-card p-2.5 flex items-center justify-between gap-2.5">
+                      <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-xl shrink-0">
+                          ${en.icon}
+                        </div>
+                        <div class="min-w-0">
+                          <div class="text-xs font-extrabold text-white truncate">
+                            ${enIdx + 1}. ${en.name} <span class="text-rose-300 font-bold">· Ур. ${en.lvl}</span>
+                          </div>
+                          <div class="text-[10px] text-gray-400 mt-0.5">
+                            ❤️ ${en.hp.toLocaleString('ru-RU')} · ⚔️ ${en.atk} · 🪙 ${en.minRyo}–${en.maxRyo} · ✨ ${en.minXp}–${en.maxXp} XP
+                          </div>
+                        </div>
+                      </div>
+                      <button onclick="startBattleFromEncoded('${payload}')" class="px-3 py-2 rounded-xl accent-bg text-white font-extrabold text-xs shrink-0 btn-press shadow">
+                        В бой
+                      </button>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function renderShinobiRanks() {
+      const container = document.getElementById('shinobiRanksContainer');
+      container.innerHTML = SHINOBI_RANKS.map((rk, idx) => {
+        const isCurrent = idx === gameState.shinobiRankIndex;
+        const isOwned = idx < gameState.shinobiRankIndex;
+        const isNext = idx === gameState.shinobiRankIndex + 1;
+        const canBuy = isNext && gameState.ryo >= rk.cost;
+
+        let btnHtml = '';
+        if (isCurrent) {
+          btnHtml = `<span class="px-2.5 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 font-bold text-[11px] shrink-0">Активен</span>`;
+        } else if (isOwned) {
+          btnHtml = `<span class="px-2.5 py-1.5 rounded-xl bg-white/10 text-gray-400 font-bold text-[11px] shrink-0">Пройден</span>`;
+        } else if (isNext) {
+          btnHtml = `
+            <button onclick="buyShinobiRank(${idx})" class="px-3 py-1.5 rounded-xl font-extrabold text-xs shrink-0 btn-press ${canBuy ? 'bg-amber-400 text-black' : 'bg-white/10 text-gray-400'}">
+              🪙 ${rk.cost}
+            </button>
+          `;
+        } else {
+          btnHtml = `<span class="px-2.5 py-1.5 rounded-xl bg-white/5 text-gray-500 font-bold text-[11px] shrink-0">🔒</span>`;
+        }
+
+        return `
+          <div class="inner-card p-2.5 flex items-center justify-between gap-2 ${isCurrent ? 'border border-amber-400/40' : ''}">
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold text-white">${rk.name} <span class="text-amber-300">(×${rk.mult} HP и урон)</span></div>
+              <div class="text-[10px] text-gray-400 mt-0.5">${rk.desc}</div>
+            </div>
+            ${btnHtml}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderForms(hero) {
+      document.getElementById('formsSectionTitle').textContent = `🔥 ФОРМЫ: ${hero.name.toUpperCase()}`;
+      const container = document.getElementById('formsContainer');
+
+      container.innerHTML = hero.forms.map(f => {
+        const isUnlocked = hero.unlockedForms.includes(f.id);
+        const isActive = hero.activeFormId === f.id;
+        const canBuy = !isUnlocked && gameState.ryo >= f.cost;
+
+        let actionBtn = '';
+        if (isActive) {
+          actionBtn = `<span class="px-2.5 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 font-bold text-[11px] shrink-0">Надета</span>`;
+        } else if (isUnlocked) {
+          actionBtn = `<button onclick="equipForm('${f.id}')" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs shrink-0 btn-press">Выбрать</button>`;
+        } else {
+          actionBtn = `
+            <button onclick="buyForm('${f.id}')" class="px-3 py-1.5 rounded-xl font-extrabold text-xs shrink-0 btn-press ${canBuy ? 'bg-amber-400 text-black' : 'bg-white/10 text-gray-400'}">
+              🪙 ${f.cost.toLocaleString('ru-RU')}
+            </button>
+          `;
+        }
+
+        return `
+          <div class="inner-card p-2.5 flex items-center justify-between gap-2 ${isActive ? 'accent-border' : ''}">
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-white truncate">${f.name}</div>
+              <div class="text-[11px] font-extrabold text-purple-300 mt-0.5">Множитель статов: ×${f.mult}</div>
+            </div>
+            ${actionBtn}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderJutsus(hero) {
+      document.getElementById('jutsuSectionTitle').textContent = `🌀 ТЕХНИКИ: ${hero.name.toUpperCase()}`;
+      const container = document.getElementById('jutsuListContainer');
+
+      container.innerHTML = hero.jutsus.map(j => {
+        const canBuy = !j.unlocked && gameState.ryo >= j.cost;
+        return `
+          <div class="inner-card p-2.5 flex items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-lg shrink-0">
+                ${j.unlocked ? j.icon : '🔒'}
+              </div>
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold text-white truncate">${j.name}</div>
+                <div class="text-[10px] text-gray-400 mt-0.5">
+                  ${j.desc} · Урон ×${j.mult} · ${j.mpCost} МП
+                </div>
+              </div>
+            </div>
+
+            ${j.unlocked
+              ? `<span class="px-2.5 py-1.5 rounded-xl bg-cyan-500/20 text-cyan-300 font-bold text-[11px] shrink-0">Открыта</span>`
+              : `<button onclick="buyJutsu('${j.id}')" class="px-3 py-1.5 rounded-xl font-extrabold text-xs shrink-0 btn-press ${canBuy ? 'bg-amber-400 text-black' : 'bg-white/10 text-gray-400'}">
+                   🪙 ${j.cost}
+                 </button>`
+            }
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderGear() {
+      const container = document.getElementById('gearContainer');
+      const slotLabels = { weapon: 'Оружие', armor: 'Броня', artifact: 'Артефакт' };
+
+      container.innerHTML = GEAR_CATALOG.map(item => {
+        const isOwned = gameState.ownedGear.includes(item.id);
+        const isEquipped = gameState.equippedGear[item.slot] === item.id;
+        const canBuy = !isOwned && gameState.ryo >= item.cost;
+
+        let actionHtml = '';
+        if (isEquipped) {
+          actionHtml = `<button onclick="unequipGear('${item.slot}')" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 font-bold text-[11px] shrink-0 btn-press">Надето ✓</button>`;
+        } else if (isOwned) {
+          actionHtml = `<button onclick="equipGear('${item.id}')" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs shrink-0 btn-press">Надеть</button>`;
+        } else {
+          actionHtml = `
+            <button onclick="buyGear('${item.id}')" class="px-3 py-1.5 rounded-xl font-extrabold text-xs shrink-0 btn-press ${canBuy ? 'bg-amber-400 text-black' : 'bg-white/10 text-gray-400'}">
+              🪙 ${item.cost}
+            </button>
+          `;
+        }
+
+        return `
+          <div class="inner-card p-2.5 flex items-center justify-between gap-2 ${isEquipped ? 'border border-emerald-400/40' : ''}">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-lg shrink-0">
+                ${item.icon}
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-white/10 text-gray-300">${slotLabels[item.slot]}</span>
+                  <span class="text-xs font-extrabold text-white truncate">${item.name}</span>
+                </div>
+                <div class="text-[10px] text-gray-400 mt-0.5">${item.effectText}</div>
+              </div>
+            </div>
+            ${actionHtml}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderComingSoonHeroes() {
+      const grid = document.getElementById('comingSoonHeroesGrid');
+      grid.innerHTML = COMING_SOON_HEROES.map(ch => `
+        <div class="inner-card p-2.5 flex items-center gap-2.5 opacity-80">
+          <div class="w-9 h-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-lg shrink-0">
+            ${ch.icon}
+          </div>
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-white truncate">${ch.name}</div>
+            <div class="text-[10px] text-purple-300 truncate">${ch.role}</div>
+            <div class="text-[9px] font-extrabold uppercase text-amber-300 mt-0.5">СКОРО В ИГРЕ</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderQuests() {
+      const container = document.getElementById('questsContainer');
+      container.innerHTML = QUEST_TARGETS.map(q => {
+        const done = !!gameState.completedQuests[q.id];
+        const payload = encodeURIComponent(JSON.stringify({
+          category: 'quest',
+          questId: q.id,
+          ...q.enemy
+        }));
+
+        return `
+          <div class="glass-card p-3.5 space-y-2.5 ${done ? 'border border-emerald-500/30' : ''}">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="text-sm font-extrabold text-white">${q.title}</div>
+                <div class="text-[11px] text-amber-300 font-semibold mt-0.5">${q.difficulty}</div>
+              </div>
+              ${done ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 shrink-0">Пройдено ✓</span>` : ''}
+            </div>
+
+            <div class="inner-card p-2.5 grid grid-cols-2 gap-2 text-[11px]">
+              <div>
+                <span class="text-gray-400">Нужно урона:</span>
+                <span class="font-extrabold text-rose-300 ml-1">${q.recDmg}</span>
+              </div>
+              <div>
+                <span class="text-gray-400">Нужно HP:</span>
+                <span class="font-extrabold text-emerald-300 ml-1">${q.recHp}</span>
+              </div>
+              <div class="col-span-2 text-[10px] text-gray-400">
+                Награда: <span class="text-amber-300 font-semibold">${q.enemy.minRyo}–${q.enemy.maxRyo} Рё</span> · <span class="text-cyan-300 font-semibold">${q.enemy.minXp}–${q.enemy.maxXp} XP</span>
+              </div>
+            </div>
+
+            <button onclick="startBattleFromEncoded('${payload}')" class="w-full py-2.5 rounded-xl accent-bg text-white font-extrabold text-xs btn-press shadow-md">
+              ⚔️ Начать сражение по заданию
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // ДЕЙСТВИЯ ИГРОКА: ВЫБОР, ПРОКАЧКА, ПОКУПКИ, ВКЛАДКИ
+    // =========================================================================
+    function selectHero(heroId) {
+      gameState.selectedHeroId = heroId;
+      renderUI();
+    }
+
+    function setBattleCategory(cat) {
+      gameState.battleCategory = cat;
+      renderBattleLists();
+    }
+
+    function switchTab(tabName) {
+      gameState.activeTab = tabName;
+      renderUI();
+    }
+
+    function upgradeStat(statKey) {
+      const hero = gameState.heroes[gameState.selectedHeroId];
+      if (hero.freePoints <= 0) {
+        showToast('Нет свободных очков! Получай XP в боях (50 XP = +1 очко)');
+        return;
+      }
+      hero.stats[statKey] += 1;
+      hero.freePoints -= 1;
+      renderUI();
+    }
+
+    function buyShinobiRank(index) {
+      const rank = SHINOBI_RANKS[index];
+      if (!rank || index !== gameState.shinobiRankIndex + 1) return;
+      if (gameState.ryo < rank.cost) {
+        showToast('Недостаточно Рё для покупки ранга!');
+        return;
+      }
+      gameState.ryo -= rank.cost;
+      gameState.shinobiRankIndex = index;
+      showToast(`Новый ранг: ${rank.name} (×${rank.mult} HP и урон)!`);
+      renderUI();
+    }
+
+    function buyForm(formId) {
+      const hero = gameState.heroes[gameState.selectedHeroId];
+      const form = hero.forms.find(f => f.id === formId);
+      if (!form || hero.unlockedForms.includes(formId)) return;
+      if (gameState.ryo < form.cost) {
+        showToast('Недостаточно Рё для открытия формы!');
+        return;
+      }
+      gameState.ryo -= form.cost;
+      hero.unlockedForms.push(formId);
+      hero.activeFormId = formId;
+      showToast(`Открыта и надета форма: ${form.name} (×${form.mult})!`);
+      renderUI();
+    }
+
+    function equipForm(formId) {
+      const hero = gameState.heroes[gameState.selectedHeroId];
+      if (!hero.unlockedForms.includes(formId)) return;
+      hero.activeFormId = formId;
+      const form = getActiveForm(hero);
+      showToast(`Активирована форма: ${form.name}`);
+      renderUI();
+    }
+
+    function buyJutsu(jutsuId) {
+      const hero = gameState.heroes[gameState.selectedHeroId];
+      const jutsu = hero.jutsus.find(j => j.id === jutsuId);
+      if (!jutsu || jutsu.unlocked) return;
+      if (gameState.ryo < jutsu.cost) {
+        showToast('Недостаточно Рё для покупки техники!');
+        return;
+      }
+      gameState.ryo -= jutsu.cost;
+      jutsu.unlocked = true;
+      showToast(`Техника «${jutsu.name}» открыта для боя!`);
+      renderUI();
+    }
+
+    function buyGear(itemId) {
+      const item = GEAR_CATALOG.find(g => g.id === itemId);
+      if (!item || gameState.ownedGear.includes(itemId)) return;
+      if (gameState.ryo < item.cost) {
+        showToast('Недостаточно Рё для покупки снаряжения!');
+        return;
+      }
+      gameState.ryo -= item.cost;
+      gameState.ownedGear.push(itemId);
+      gameState.equippedGear[item.slot] = itemId;
+      showToast(`Куплено и надето: ${item.name}!`);
+      renderUI();
+    }
+
+    function equipGear(itemId) {
+      const item = GEAR_CATALOG.find(g => g.id === itemId);
+      if (!item || !gameState.ownedGear.includes(itemId)) return;
+      gameState.equippedGear[item.slot] = itemId;
+      showToast(`Надето: ${item.name}`);
+      renderUI();
+    }
+
+    function unequipGear(slot) {
+      gameState.equippedGear[slot] = null;
+      showToast('Снято');
+      renderUI();
+    }
+
+    // =========================================================================
+    // ПОЛНОЦЕННЫЙ БОЕВОЙ ЭКРАН (АТАКА, УДЕРЖАНИЕ, УКЛОН, ТЕХНИКИ, ПАУЗА)
+    // =========================================================================
+    let combat = {
+      active: false,
+      paused: false,
+      ended: false,
+      holdInterval: null,
+      enemyTimer: null,
+      dodgeReadyAt: 0,
+      dodgingUntil: 0,
+      config: null,
+      enemyHp: 100,
+      enemyMaxHp: 100,
+      heroHp: 100,
+      heroMaxHp: 100,
+      heroMp: 100,
+      heroMaxMp: 100
+    };
+
+    function startBattleFromEncoded(encoded) {
+      try {
+        const cfg = JSON.parse(decodeURIComponent(encoded));
+        startBattle(cfg);
+      } catch (e) {
+        showToast('Ошибка запуска боя');
+      }
+    }
+
+    function startBattle(cfg) {
+      stopHoldAttack();
+      clearInterval(combat.enemyTimer);
+
+      const hero = gameState.heroes[gameState.selectedHeroId];
+      const stats = calcHeroStats(hero);
+
+      combat = {
+        active: true,
+        paused: false,
+        ended: false,
+        holdInterval: null,
+        enemyTimer: null,
+        dodgeReadyAt: 0,
+        dodgingUntil: 0,
+        config: cfg,
+        enemyHp: cfg.hp,
+        enemyMaxHp: cfg.hp,
+        heroHp: stats.hp,
+        heroMaxHp: stats.hp,
+        heroMp: stats.mp,
+        heroMaxMp: stats.mp
+      };
+
+      document.getElementById('victoryModal').classList.add('hidden');
+      document.getElementById('victoryModal').classList.remove('flex');
+      document.getElementById('defeatModal').classList.add('hidden');
+      document.getElementById('defeatModal').classList.remove('flex');
+      document.getElementById('pauseCombatBtn').textContent = '⏸ Пауза';
+
+      const overlay = document.getElementById('combatOverlay');
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+
+      const label = cfg.category === 'rank'
+        ? `⚡ Бой · Ранг ${cfg.rankKey} · Этап ${cfg.stageIndex + 1}`
+        : cfg.category === 'quest'
+          ? `📜 Задание · ${cfg.name}`
+          : `🔥 Особый бой · ${cfg.name}`;
+
+      document.getElementById('combatStatusLabel').textContent = label;
+      document.getElementById('combatEnemyName').textContent = cfg.name;
+      document.getElementById('combatEnemyLevel').textContent = `Ур. ${cfg.lvl}`;
+      document.getElementById('combatEnemyAvatar').textContent = cfg.icon || '🥷';
+      document.getElementById('combatHeroName').textContent = hero.shortName;
+      document.getElementById('combatHeroAvatar').innerHTML = getHeroSvg(hero.id, 'w-10 h-10');
+      document.getElementById('combatDamagePopup').textContent = '';
+      document.getElementById('combatLogText').textContent = 'Бой начался! Атакуй или используй открытые техники.';
+
+      renderCombatJutsus(hero);
+      updateCombatBars();
+
+      // Периодическая атака противника и регенерация МП
+      combat.enemyTimer = setInterval(() => {
+        if (!combat.active || combat.paused || combat.ended) return;
+        enemyTurnTick();
+      }, 1650);
+    }
+
+    function renderCombatJutsus(hero) {
+      const slotsEl = document.getElementById('combatJutsuSlots');
+      slotsEl.innerHTML = hero.jutsus.map(j => {
+        if (!j.unlocked) {
+          return `
+            <button onclick="showToast('Техника закрыта! Купи её во вкладке Герой')" class="inner-card p-2 flex flex-col items-center justify-center opacity-55 border border-white/10 cursor-not-allowed">
+              <span class="text-base leading-none">🔒</span>
+              <span class="text-[10px] font-bold text-gray-400 mt-1 truncate w-full text-center">${j.name}</span>
+              <span class="text-[9px] text-amber-400">🪙 ${j.cost}</span>
+            </button>
+          `;
+        }
+        return `
+          <button onclick="useCombatJutsu('${j.id}')" class="inner-card p-2 flex flex-col items-center justify-center border border-cyan-400/35 hover:bg-cyan-500/15 btn-press">
+            <span class="text-base leading-none">${j.icon}</span>
+            <span class="text-[10px] font-extrabold text-white mt-1 truncate w-full text-center">${j.name}</span>
+            <span class="text-[9px] text-sky-300 font-bold">×${j.mult} · ${j.mpCost} МП</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function updateCombatBars() {
+      const ePct = Math.max(0, Math.min(100, (combat.enemyHp / combat.enemyMaxHp) * 100));
+      const hPct = Math.max(0, Math.min(100, (combat.heroHp / combat.heroMaxHp) * 100));
+      const mPct = Math.max(0, Math.min(100, (combat.heroMp / combat.heroMaxMp) * 100));
+
+      document.getElementById('combatEnemyHpBar').style.width = `${ePct}%`;
+      document.getElementById('combatEnemyHpText').textContent = `${Math.max(0, Math.round(combat.enemyHp)).toLocaleString('ru-RU')} / ${combat.enemyMaxHp.toLocaleString('ru-RU')} HP`;
+
+      document.getElementById('combatHeroHpBar').style.width = `${hPct}%`;
+      document.getElementById('combatHeroHpText').textContent = `${Math.max(0, Math.round(combat.heroHp)).toLocaleString('ru-RU')} / ${combat.heroMaxHp.toLocaleString('ru-RU')} HP`;
+
+      document.getElementById('combatHeroMpBar').style.width = `${mPct}%`;
+      document.getElementById('combatHeroMpText').textContent = `${Math.max(0, Math.round(combat.heroMp))} / ${combat.heroMaxMp}`;
+    }
+
+    function performPlayerAttack(mult = 1.0, labelPrefix = 'Атака') {
+      if (!combat.active || combat.paused || combat.ended) return;
+
+      const hero = gameState.heroes[gameState.selectedHeroId];
+      const stats = calcHeroStats(hero);
+
+      const isCrit = Math.random() * 100 < stats.crit;
+      const variance = 0.92 + Math.random() * 0.16;
+      const jutsuMult = mult > 1 ? (1 + stats.jutsuBonusPct / 100) : 1;
+
+      let dmg = Math.max(1, Math.round(stats.atk * mult * jutsuMult * variance));
+      if (isCrit) {
+        dmg = Math.round(dmg * (stats.critDmgPct / 100));
+      }
+
+      combat.enemyHp = Math.max(0, combat.enemyHp - dmg);
+      combat.heroMp = Math.min(combat.heroMaxMp, combat.heroMp + 8);
+
+      const enemyAv = document.getElementById('combatEnemyAvatar');
+      enemyAv.classList.remove('hit-shake');
+      void enemyAv.offsetWidth;
+      enemyAv.classList.add('hit-shake');
+
+      document.getElementById('combatDamagePopup').textContent = isCrit
+        ? `💥 КРИТ! -${dmg.toLocaleString('ru-RU')}`
+        : `-${dmg.toLocaleString('ru-RU')}`;
+      document.getElementById('combatLogText').textContent = `${labelPrefix} наносит ${dmg.toLocaleString('ru-RU')} урона!`;
+
+      updateCombatBars();
+
+      if (combat.enemyHp <= 0) {
+        finishCombatVictory();
+      }
+    }
+
+    function useCombatJutsu(jutsuId) {
+      if (!combat.active || combat.paused || combat.ended) return;
+      const hero = gameState.heroes[gameState.selectedHeroId];
+      const jutsu = hero.jutsus.find(j => j.id === jutsuId);
+      if (!jutsu || !jutsu.unlocked) return;
+
+      if (combat.heroMp < jutsu.mpCost) {
+        showToast('Недостаточно МП для этой техники!');
+        return;
+      }
+
+      combat.heroMp -= jutsu.mpCost;
+      performPlayerAttack(jutsu.mult, `🌀 ${jutsu.name}`);
+    }
+
+    function startHoldAttack() {
+      if (!combat.active || combat.paused || combat.ended) return;
+      performPlayerAttack(1.0, '⚔️ Удар');
+      clearInterval(combat.holdInterval);
+      combat.holdInterval = setInterval(() => {
+        if (!combat.active || combat.paused || combat.ended) {
+          stopHoldAttack();
+          return;
+        }
+        performPlayerAttack(0.85, '⚡ Серия ударов');
+      }, 320);
+    }
+
+    function stopHoldAttack() {
+      clearInterval(combat.holdInterval);
+      combat.holdInterval = null;
+    }
+
+    function triggerDodge() {
+      if (!combat.active || combat.paused || combat.ended) return;
+      const now = Date.now();
+      if (now < combat.dodgeReadyAt) {
+        const left = ((combat.dodgeReadyAt - now) / 1000).toFixed(1);
+        showToast(`Уклон перезаряжается (${left}с)`);
+        return;
+      }
+      combat.dodgingUntil = now + 1200;
+      combat.dodgeReadyAt = now + 2600;
+      document.getElementById('combatLogText').textContent = '💨 Ты приготовился к уклонению!';
+      showToast('Уклон активирован!');
+    }
+
+    function enemyTurnTick() {
+      const hero = gameState.heroes[gameState.selectedHeroId];
+      const stats = calcHeroStats(hero);
+      const now = Date.now();
+
+      // Небольшой пассивный прирост МП каждый ход
+      combat.heroMp = Math.min(combat.heroMaxMp, combat.heroMp + 15);
+
+      const manualDodged = now < combat.dodgingUntil;
+      const passiveDodged = Math.random() * 100 < stats.dodge;
+
+      if (manualDodged || passiveDodged) {
+        document.getElementById('combatLogText').textContent = `💨 ${combat.config.name} промахнулся — ты уклонился!`;
+        updateCombatBars();
+        return;
+      }
+
+      let incoming = Math.max(1, Math.round(combat.config.atk * (0.9 + Math.random() * 0.2)));
+      if (stats.dmgReduction > 0) {
+        incoming = Math.max(1, Math.round(incoming * (1 - stats.dmgReduction / 100)));
+      }
+
+      combat.heroHp = Math.max(0, combat.heroHp - incoming);
+      document.getElementById('combatLogText').textContent = `💢 ${combat.config.name} бьёт и наносит ${incoming} урона!`;
+      updateCombatBars();
+
+      if (combat.heroHp <= 0) {
+        finishCombatDefeat();
+      }
+    }
+
+    function finishCombatVictory() {
+      combat.ended = true;
+      stopHoldAttack();
+      clearInterval(combat.enemyTimer);
+
+      const cfg = combat.config;
+      const hero = gameState.heroes[gameState.selectedHeroId];
+
+      const ryoGain = randomInt(cfg.minRyo, cfg.maxRyo);
+      const xpGain = randomInt(cfg.minXp, cfg.maxXp);
+
+      gameState.ryo += ryoGain;
+      const levelsGained = grantXpToHero(hero, xpGain);
+
+      if (cfg.category === 'quest' && cfg.questId) {
+        gameState.completedQuests[cfg.questId] = true;
+      }
+
+      saveGameState();
+      renderUI();
+
+      document.getElementById('victoryEnemySubtitle').textContent = `${cfg.name} повержен!`;
+      document.getElementById('victoryRyoGain').textContent = `+${ryoGain.toLocaleString('ru-RU')} 🪙`;
+      document.getElementById('victoryXpGain').textContent = `+${xpGain.toLocaleString('ru-RU')} XP`;
+
+      const lvlBanner = document.getElementById('victoryLevelUpBanner');
+      if (levelsGained > 0) {
+        lvlBanner.classList.remove('hidden');
+        document.getElementById('victoryLevelUpText').textContent =
+          `Уровень ${hero.level} · Свободные очки: +${levelsGained}`;
+      } else {
+        lvlBanner.classList.add('hidden');
+      }
+
+      const pct = Math.min(100, Math.round((hero.xp / XP_PER_LEVEL) * 100));
+      document.getElementById('victoryProgressLabel').textContent = `Уровень ${hero.level}`;
+      document.getElementById('victoryXpBarText').textContent = `${hero.xp} / ${XP_PER_LEVEL} XP`;
+      document.getElementById('victoryXpBar').style.width = `${pct}%`;
+
+      const modal = document.getElementById('victoryModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function finishCombatDefeat() {
+      combat.ended = true;
+      stopHoldAttack();
+      clearInterval(combat.enemyTimer);
+
+      document.getElementById('defeatEnemySubtitle').textContent =
+        `${combat.config.name} оказался сильнее. Прокачай героя и вернись!`;
+
+      const modal = document.getElementById('defeatModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function repeatCurrentBattle() {
+      if (!combat.config) return;
+      startBattle(combat.config);
+    }
+
+    function goToNextBattle() {
+      const cfg = combat.config;
+      if (!cfg) return;
+
+      if (cfg.category === 'rank') {
+        const rankOrder = ['D', 'C', 'B', 'A', 'S', 'SS', 'SSS'];
+        const rIdx = rankOrder.indexOf(cfg.rankKey);
+        const rCfg = RANK_REWARD_RANGES[cfg.rankKey];
+
+        if (cfg.stageIndex + 1 < rCfg.enemies.length) {
+          const nextIdx = cfg.stageIndex + 1;
+          const baseLvl = rIdx * 5 + 1;
+          const baseHp = Math.round(90 * Math.pow(1.65, rIdx));
+          const baseAtk = Math.round(10 * Math.pow(1.55, rIdx));
+          startBattle({
+            ...cfg,
+            stageIndex: nextIdx,
+            name: rCfg.enemies[nextIdx],
+            lvl: baseLvl + nextIdx,
+            hp: Math.round(baseHp * (1 + nextIdx * 0.22)),
+            atk: Math.round(baseAtk * (1 + nextIdx * 0.18))
+          });
+          return;
+        } else if (rIdx + 1 < rankOrder.length) {
+          const nextRankKey = rankOrder[rIdx + 1];
+          const nextRankIdx = rIdx + 1;
+          const nextRankCfg = RANK_REWARD_RANGES[nextRankKey];
+          startBattle({
+            category: 'rank',
+            rankKey: nextRankKey,
+            stageIndex: 0,
+            name: nextRankCfg.enemies[0],
+            lvl: nextRankIdx * 5 + 1,
+            hp: Math.round(90 * Math.pow(1.65, nextRankIdx)),
+            atk: Math.round(10 * Math.pow(1.55, nextRankIdx)),
+            minRyo: nextRankCfg.minRyo,
+            maxRyo: nextRankCfg.maxRyo,
+            minXp: nextRankCfg.minXp,
+            maxXp: nextRankCfg.maxXp,
+            icon: nextRankKey === 'SSS' ? '👑' : nextRankKey === 'SS' ? '🌑' : '🥷'
+          });
+          return;
+        }
+      } else if (cfg.category === 'special') {
+        const sec = SPECIAL_SECTIONS[cfg.sectionIndex];
+        if (sec && cfg.enemyIndex + 1 < sec.enemies.length) {
+          const nextEn = sec.enemies[cfg.enemyIndex + 1];
+          startBattle({
+            category: 'special',
+            sectionIndex: cfg.sectionIndex,
+            enemyIndex: cfg.enemyIndex + 1,
+            ...nextEn
+          });
+          return;
+        } else if (cfg.sectionIndex + 1 < SPECIAL_SECTIONS.length) {
+          const nextSec = SPECIAL_SECTIONS[cfg.sectionIndex + 1];
+          const firstEn = nextSec.enemies[0];
+          startBattle({
+            category: 'special',
+            sectionIndex: cfg.sectionIndex + 1,
+            enemyIndex: 0,
+            ...firstEn
+          });
+          return;
+        }
+      }
+
+      showToast('Вы прошли максимум в этой ветке! Повторяем бой.');
+      repeatCurrentBattle();
+    }
+
+    function togglePauseCombat() {
+      if (!combat.active || combat.ended) return;
+      combat.paused = !combat.paused;
+      if (combat.paused) stopHoldAttack();
+      document.getElementById('pauseCombatBtn').textContent = combat.paused ? '▶️ Далее' : '⏸ Пауза';
+      document.getElementById('combatLogText').textContent = combat.paused
+        ? '⏸ Бой на паузе'
+        : '▶️ Бой возобновлён!';
+    }
+
+    function closeEndModalAndGoHero() {
+      exitCombat();
+      switchTab('hero');
+    }
+
+    function exitCombat() {
+      stopHoldAttack();
+      clearInterval(combat.enemyTimer);
+      combat.active = false;
+      combat.paused = false;
+      combat.ended = false;
+
+      document.getElementById('victoryModal').classList.add('hidden');
+      document.getElementById('victoryModal').classList.remove('flex');
+      document.getElementById('defeatModal').classList.add('hidden');
+      document.getElementById('defeatModal').classList.remove('flex');
+
+      const overlay = document.getElementById('combatOverlay');
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+      renderUI();
+    }
+
+    function toggleSound() {
+      gameState.sound = !gameState.sound;
+      document.getElementById('soundIconOn').classList.toggle('hidden', !gameState.sound);
+      document.getElementById('soundIconOff').classList.toggle('hidden', gameState.sound);
+      saveGameState();
+      showToast(gameState.sound ? 'Звук включён' : 'Звук выключен');
+    }
+
+    let toastTimer = null;
+    function showToast(text) {
+      const box = document.getElementById('toastBox');
+      box.textContent = text;
+      box.classList.remove('opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.add('opacity-0');
+      }, 2100);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initTelegramWebApp();
+      renderUI();
+    });
+  </script>
+</body>
+</html>
